@@ -58,7 +58,7 @@ php artisan storage:link
 exit
 ```
 
-65. **Acessar aplicação:**
+6. **Acessar aplicação:**
 
 - Abra no navegador: [**http://localhost:3000**](http://localhost:3000)
 
