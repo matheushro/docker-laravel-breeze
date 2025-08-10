@@ -1,0 +1,75 @@
+version: "3.8"
+
+services:
+  # Serviço Laravel (PHP + Composer)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel_app
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "9000:9000" # porta PHP-FPM
+    depends_on:
+      - mysql
+    networks:
+      - app-network
+
+  # Serviço MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: docker_laravel_breeze_app
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: docker_laravel_breeze_app
+      MYSQL_PASSWORD: secret
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - app-network
+
+  # Serviço Node (para rodar Next.js do Breeze ou outro front)
+  node:
+    image: node:18
+    container_name: node_app
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "3000:3000"
+    command: sh -lc "cd frontend && npm install && npm run dev"
+    networks:
+      - app-network
+    environment:
+      # Faz o watcher varrer por mudanças em bind mounts (Windows/WSL)
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+      # Intervalo de polling (ms) – ajuste se achar necessário
+      WATCHPACK_POLLING_INTERVAL: "1000"
+
+
+  # Nginx para servir Laravel + Next.js
+  nginx:
+    image: nginx:latest
+    container_name: nginx_server
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - app-network
+
+volumes:
+  db_data:
+
+networks:
+  app-network:
+    driver: bridge
